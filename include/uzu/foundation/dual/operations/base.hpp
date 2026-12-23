@@ -32,14 +32,6 @@ namespace dual {
 template <class T>
 concept number_operand = is_number_v<T>;
 
-/// @brief A plain value a number combines with: any arithmetic type but `bool`.
-///
-/// It is converted to the number's own scalar type before use, so `n * 2` means `n * 2.0` and a
-/// `float` number stays a `float` number. `bool` is left out because `n + true` is a mistake far
-/// more often than it is a 1.
-template <class S>
-concept scalar = std::is_arithmetic_v<S> && !std::is_same_v<S, bool>;
-
 template <class T1, class T2>
 concept number_operands = (is_number_v<T1> && is_number_v<T2> &&
                            std::is_same_v<typename T1::value_type, typename T2::value_type>) ||

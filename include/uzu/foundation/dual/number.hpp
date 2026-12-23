@@ -7,7 +7,9 @@
 #define UZU_FOUNDATION_DUAL_NUMBER_HPP
 
 #include <array>
+#include <compare>
 #include <cstddef>
+#include <type_traits>
 
 namespace dual {
 /// @brief A value and its derivatives with respect to the variables `Dn...`, one per index.
@@ -146,6 +148,40 @@ struct is_number_like<number<T, Ds...>> : std::true_type {};
 /// @brief Helper variable template for is_number_like.
 template <class T>
 constexpr bool is_number_like_v = is_number_like<T>::value;
+
+/// @brief A plain value a number combines with: any arithmetic type but `bool`.
+///
+/// An operation converts it to the number's own scalar type first, so `n * 2` means `n * 2.0` and a
+/// `float` number stays a `float` number. `bool` is left out because `n + true` is a mistake far
+/// more often than it is a 1.
+template <class S>
+concept scalar = std::is_arithmetic_v<S> && !std::is_same_v<S, bool>;
+
+/// @brief Numbers compare by value, with each other and with a scalar on either side, so that a
+/// residual can branch: `x > 0.0 ? x : -x`.
+///
+/// The derivatives take no part, not even in `==`: two numbers that are equal here may still
+/// differ in them. The other operators, and the scalar on the left, are rewritten by the compiler
+/// from these four.
+template <class T, std::size_t... D1, std::size_t... D2>
+constexpr auto operator==(const number<T, D1...> &n1, const number<T, D2...> &n2) -> bool {
+  return n1.value() == n2.value();
+}
+
+template <class T, std::size_t... Ds, scalar S>
+constexpr auto operator==(const number<T, Ds...> &n, const S &s) -> bool {
+  return n.value() == s;
+}
+
+template <class T, std::size_t... D1, std::size_t... D2>
+constexpr auto operator<=>(const number<T, D1...> &n1, const number<T, D2...> &n2) {
+  return n1.value() <=> n2.value();
+}
+
+template <class T, std::size_t... Ds, scalar S>
+constexpr auto operator<=>(const number<T, Ds...> &n, const S &s) {
+  return n.value() <=> s;
+}
 
 }  // namespace dual
 

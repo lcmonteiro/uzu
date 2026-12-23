@@ -2,7 +2,7 @@
 /// @file
 ///
 /// @brief What the arithmetic operators accept: a number with a plain scalar of any arithmetic
-/// type, and two numbers of the same scalar type.
+/// type, and two numbers of the same scalar type. The comparisons accept the same, by value.
 ///
 /// Every check here is a `static_assert`, so this file passing its tests *is* this file compiling.
 /// The operators are constrained rather than failing in their bodies, so what they reject can be
@@ -46,6 +46,24 @@ constexpr auto scaled = dual::make_array<0>(1.0, 2.0) * 3;
 static_assert(get<1>(scaled).value() == 6.0 && get<1>(scaled).dvalue<1>() == 3.0, "array * int");
 
 // ---------------------------------------------------------------------------------------------
+// Comparison is by value, so that a residual can branch on a number.
+// ---------------------------------------------------------------------------------------------
+
+constexpr y_type y{4.0};
+
+static_assert(x > 0.0 && x >= 3.0 && x < 4 && x <= 3 && x == 3.0 && x != 2, "scalar, right");
+static_assert(0.0 < x && 3.0 <= x && 4 > x && 3 >= x && 3.0 == x && 2 != x, "scalar, left");
+static_assert(x < y && x <= y && y > x && y >= x && x != y, "numbers of different indices");
+static_assert(x == x_type(3.0, 7.0), "whatever their derivatives");
+
+constexpr auto magnitude(const x_type &n) -> x_type {
+  return n < 0.0 ? -1.0 * n : n;
+}
+
+static_assert(magnitude(x_type{-2.0}).value() == 2.0, "a branch takes the value");
+static_assert(magnitude(x_type{-2.0}).dvalue<0>() == -1.0, "and keeps the derivative");
+
+// ---------------------------------------------------------------------------------------------
 // What is rejected, at the operator rather than inside it.
 // ---------------------------------------------------------------------------------------------
 
@@ -56,6 +74,15 @@ static_assert(addable<x_type, y_type>, "two numbers of the same scalar type");
 static_assert(!addable<x_type, f_type>, "but not of different ones: which would the sum be?");
 static_assert(!addable<x_type, bool>, "nor a bool, which is a mistake more often than a 1");
 static_assert(!addable<bool, x_type>, "on either side");
+
+template <class A, class B>
+constexpr bool comparable = requires(const A &a, const B &b) {
+  a < b;
+  a == b;
+};
+
+static_assert(comparable<x_type, y_type> && comparable<x_type, int>, "comparison takes the same");
+static_assert(!comparable<x_type, f_type> && !comparable<x_type, bool>, "and rejects the same");
 static_assert(
     !dual::number_operands<double, int>, "and two plain scalars are left to the language");
 

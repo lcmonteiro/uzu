@@ -20,38 +20,69 @@
 #include <cstddef>
 #include <tuple>
 #include <type_traits>
+#include <utility>
 
 #include "uzu/helpers/ranges.hpp"
 #include "uzu/optimization/graph/edge.hpp"
 #include "uzu/optimization/graph/node.hpp"
 
 namespace uzu {
+namespace impl {
+
+/// @brief The class a node or an edge names as derived from its base, deduced from the base
+/// itself so that it is found however far down the hierarchy the type is. Declared only.
+template <class Derived, class Estimation, std::size_t Dimension>
+auto named_by_base(const node<Derived, Estimation, Dimension> &) -> Derived;
+
+template <class Derived, class Measurement, std::size_t Dimension>
+auto named_by_base(const edge<Derived, Measurement, Dimension> &) -> Derived;
+
+/// @brief Whether the class @p T's base names is @p T or a class @p T derives from: what makes
+/// the base's cast to it valid.
+template <class T>
+concept names_itself =
+    std::derived_from<T, decltype(impl::named_by_base(std::declval<const T &>()))>;
+
+}  // namespace impl
 
 /// @brief A node a graph can move: derived from `uzu::node` naming itself, with a `plus`.
 ///
 /// Naming itself matters: the base reaches `plus` by casting itself to the class it was told is
 /// derived from it, so `struct a : node<b, ...>` would call `b::plus` on an `a`. `plus` takes a
 /// `point` - one delta per dimension - and returns the moved estimate.
+///
+/// A class derived from a node is a node too, and is moved by the `plus` of the class the base
+/// names: a `plus` it declares itself hides that one but is not called by the fit.
 template <class N>
 concept node_like =
     requires {
       typename N::estimation_type;
       typename N::point;
       { N::dimension } -> std::convertible_to<std::size_t>;
-    } && std::derived_from<N, node<N, typename N::estimation_type, N::dimension>> &&
+    } && impl::names_itself<N> &&
+    std::derived_from<
+        N, node<
+               decltype(impl::named_by_base(std::declval<const N &>())),
+               typename N::estimation_type, N::dimension>> &&
     requires(N &n, const typename N::point &delta) {
       { n.plus(delta) } -> std::convertible_to<typename N::estimation_type>;
     };
 
-/// @brief An edge a graph can score: derived from `uzu::edge` naming itself.
+/// @brief An edge a graph can score: derived from `uzu::edge` naming itself, directly or through
+/// a class that does.
 ///
 /// What its `error` takes depends on which nodes it is linked to, so that is checked where the
 /// graph links it rather than here.
 template <class E>
-concept edge_like = requires {
-  typename E::measurement_type;
-  { E::dimension } -> std::convertible_to<std::size_t>;
-} && std::derived_from<E, edge<E, typename E::measurement_type, E::dimension>>;
+concept edge_like =
+    requires {
+      typename E::measurement_type;
+      { E::dimension } -> std::convertible_to<std::size_t>;
+    } && impl::names_itself<E> &&
+    std::derived_from<
+        E, edge<
+               decltype(impl::named_by_base(std::declval<const E &>())),
+               typename E::measurement_type, E::dimension>>;
 
 /// @brief An algorithm a graph of @p Width indices can run: a builder whose `build<Width>()`
 /// returns its `instance<Width>`, which takes a `step<Index>` per index. See
