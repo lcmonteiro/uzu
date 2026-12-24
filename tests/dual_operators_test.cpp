@@ -9,6 +9,7 @@
 /// asserted too: a `requires` expression is false for a call that would not compile.
 /// ===============================================================================================
 
+#include <array>
 #include <type_traits>
 
 #include "tests/helpers/compile_time.hpp"
@@ -18,6 +19,7 @@
 #include "uzu/foundation/dual/operations/minus.hpp"
 #include "uzu/foundation/dual/operations/multiplies.hpp"
 #include "uzu/foundation/dual/operations/plus.hpp"
+#include "uzu/foundation/dual/operations/pow.hpp"
 
 namespace {
 
@@ -74,6 +76,37 @@ static_assert(addable<x_type, y_type>, "two numbers of the same scalar type");
 static_assert(!addable<x_type, f_type>, "but not of different ones: which would the sum be?");
 static_assert(!addable<x_type, bool>, "nor a bool, which is a mistake more often than a 1");
 static_assert(!addable<bool, x_type>, "on either side");
+
+// Two arrays pair by position, so they must be the same length, whichever is the longer.
+using two = decltype(dual::make_array<0>(1.0, 2.0));
+using three = decltype(dual::make_array<2>(1.0, 2.0, 3.0));
+
+template <class A, class B>
+constexpr bool subtractable = requires(const A &a, const B &b) { a - b; };
+template <class A, class B>
+constexpr bool multipliable = requires(const A &a, const B &b) {
+  { a *b };
+};
+template <class A, class B>
+constexpr bool divisible = requires(const A &a, const B &b) { a / b; };
+template <class A, class B>
+constexpr bool raisable = requires(const A &a, const B &b) { pow(a, b); };
+
+/// @brief Whether any of the element-wise operations takes an `A` and a `B`, or all of them do.
+template <class A, class B>
+constexpr bool any_elementwise =
+    addable<A, B> || subtractable<A, B> || multipliable<A, B> || divisible<A, B> || raisable<A, B>;
+template <class A, class B>
+constexpr bool all_elementwise =
+    addable<A, B> && subtractable<A, B> && multipliable<A, B> && divisible<A, B> && raisable<A, B>;
+
+static_assert(all_elementwise<two, two> && all_elementwise<three, three>, "the same length");
+static_assert(!any_elementwise<two, three> && !any_elementwise<three, two>, "and only that");
+static_assert(all_elementwise<two, std::array<double, 2>>, "a std::array pairs the same way");
+static_assert(all_elementwise<std::array<double, 2>, two>, "on either side");
+static_assert(!any_elementwise<two, std::array<double, 3>>, "and is held to the same length");
+static_assert(!any_elementwise<std::array<double, 3>, two>, "on either side");
+static_assert(all_elementwise<two, double> && all_elementwise<x_type, two>, "or one value for all");
 
 template <class A, class B>
 constexpr bool comparable = requires(const A &a, const B &b) {

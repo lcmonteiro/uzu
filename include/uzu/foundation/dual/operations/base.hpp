@@ -41,9 +41,16 @@ concept number_operands = (is_number_v<T1> && is_number_v<T2> &&
 template <class T>
 concept array_operand = is_array_v<T>;
 
+/// @brief Two tuple-like operands with as many elements as each other.
+template <class T1, class T2>
+concept same_length = std::tuple_size_v<T1> == std::tuple_size_v<T2>;
+
+/// @brief Two arrays an element-wise operation pairs by position. They must be the same length: it
+/// has no answer for an element without a partner.
 template <class T1, class T2>
 concept array_operands =
-    (is_array_v<T1> && is_array_like_v<T2>) || (is_array_v<T2> && is_array_like_v<T1>);
+    ((is_array_v<T1> && is_array_like_v<T2>) || (is_array_v<T2> && is_array_like_v<T1>)) &&
+    same_length<T1, T2>;
 
 template <class T1, class T2>
 concept broadcast_operands = (is_array_v<T1> && (is_number_v<T2> || scalar<T2>)) ||
@@ -226,15 +233,10 @@ struct transform_binary_operation {
     return static_cast<const Derived *>(this);
   }
 
-  /// @brief Applies the operation to each pair of elements at the same position.
-  ///
-  /// The two operands must be the same length: an element-wise operation has no answer for an
-  /// element without a partner, so a mismatch is a compile error rather than a shorter result.
+  /// @brief Applies the operation to each pair of elements at the same position. The operands are
+  /// the same length: `array_operands` rejects a mismatch at the operator.
   template <class T1, class T2, std::size_t... Is>
   constexpr auto transform(const T1 &c1, const T2 &c2, indices<Is...>) const {
-    static_assert(
-        std::tuple_size_v<T1> == std::tuple_size_v<T2>,
-        "element-wise operation on arrays of different lengths");
     return array{self()->transform(get<Is>(c1), get<Is>(c2))...};
   }
 };
