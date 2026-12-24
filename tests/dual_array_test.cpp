@@ -12,6 +12,7 @@
 #include "tests/helpers/run_time.hpp"
 #include "uzu/foundation/dual/array.hpp"
 #include "uzu/foundation/dual/functional.hpp"
+#include "uzu/foundation/dual/functional/product.hpp"
 #include "uzu/foundation/dual/operations/cos.hpp"
 #include "uzu/foundation/dual/operations/divides.hpp"
 #include "uzu/foundation/dual/operations/exp.hpp"
@@ -41,8 +42,7 @@ int main() {
   // Checked but not printed: what this program prints stays fixed across library changes.
   auto e = cos(sin(n)) * 4.0;
   auto f = dual::array(std::tie(n, n));
-  // A fold over the elements: dual::product is the Cartesian product, not this.
-  auto g = dual::apply([](const auto &...x) { return ((x + 1.0) * ...); }, b);
+  auto g = dual::product(b, [](const auto &x) { return x + 1.0; });
 
   dual::print(pow(b, 0.5));
   dual::print(sqrt(b));

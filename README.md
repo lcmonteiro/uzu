@@ -448,7 +448,7 @@ actually built.
 | [graph_concepts_test.cpp](tests/graph_concepts_test.cpp) | `node_like`, `edge_like` and `algorithm_for` accept the library's own types, and classes derived from them, and reject each mistake they exist for: a node without `plus`, a base naming the wrong class, an edge's `error` taking the wrong number of nodes, an algorithm that cannot build or step. |
 | [keyed_layout_test.cpp](tests/keyed_layout_test.cpp) | The generic layout: lookups, offsets, width, and a repeated key caught, with no graph involved. |
 | [dual_derivatives_test.cpp](tests/dual_derivatives_test.cpp) | `dual::zero` widens a sum to every index; `dual::derivatives` reads a full range or a slice back out. |
-| [dual_functional_test.cpp](tests/dual_functional_test.cpp) | `dual::product` is every combination in row-major order and folds with `summation`, over plain and dual containers; `dual::transform` carries derivatives through. |
+| [dual_functional_test.cpp](tests/dual_functional_test.cpp) | `dual::product` multiplies a function over one container, and is the dot product of two of the same size, over plain and dual containers; `dual::transform` carries derivatives through. |
 | [dual_operators_test.cpp](tests/dual_operators_test.cpp) | A number with a scalar of any arithmetic type, converted to the number's own; two numbers of different scalar types, or a `bool`, rejected at the operator. Comparisons take the same operands and go by value. |
 | [keywords_test.cpp](tests/keywords_test.cpp) | Sigma broadcasting, keyword order independence, and that a stray or repeated keyword is rejected. |
 | [trajectory_compile_time_test.cpp](tests/trajectory_compile_time_test.cpp) | A four-pose chain, started from one point, recovered exactly — by the compiler. |

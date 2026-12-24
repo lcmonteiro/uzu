@@ -69,7 +69,7 @@ Every header compiles standalone under GCC 13.3 and Clang 18.1.
 
 Moving the headers under one include root put every one of them in the build
 for the first time, under `-Wall -Wextra` and as a standalone translation unit.
-That surfaced four things, all fixed here (the first nine rows came later, from review):
+That surfaced four things, all fixed here (the other rows came later, from review):
 
 | file | fix |
 | --- | --- |
@@ -80,7 +80,7 @@ That surfaced four things, all fixed here (the first nine rows came later, from 
 | `number.hpp` | `==` and `<=>` compare by value, with a number of the same scalar type or a scalar. Upstream has neither and leans on the implicit conversion, so without them a residual could no longer branch on `x > 0.0` |
 | `operations/base.hpp` | an element-wise operation on arrays of different lengths is a `static_assert`; it used to truncate to the second operand's length |
 | `operations/pow.hpp` | the derivative is zero, not NaN, where the formula multiplies zero by infinity: a zero exponent, a zero base under a positive exponent, and any base under an exponent that does not vary |
-| `functional/product.hpp` | did not compile: it built a `dual::array` out of tuples, which the array rejects. It now returns the Cartesian product as a tuple of rows of references, the shape `zip` returns, so `summation` folds over it. The mutable overload went with the fix; nothing used it |
+| `functional/product.hpp` | did not compile: it built a `dual::array` out of tuples, which the array rejects. It is a reduction now: `product(data, f)` is the multiplicative twin of `summation`, and `product(a, b)` the dot product of two containers of the same size. The Cartesian product upstream meant is gone; nothing used it |
 | `functional/transform.hpp` | the `dual::array` overload did not compile: it called `std::apply` on each element, which is a number, not a tuple. Both overloads are `constexpr` now |
 | `operations/base.hpp` | a number combines with a scalar of any arithmetic type but `bool`, converted to the number's own scalar type, so `n * 2` works. Two numbers must share a scalar type. Both used to pass the operator's constraint and then fail inside `std::invoke` |
 | `operations/` | the sixteen `*_transform` and `*_broadcast` structs, and the three CRTP bases behind them, are one adaptor, `elementwise<Op>` in `base.hpp`, which applies an operation's own functor element by element. Each operation now declares one array overload instead of two, and calls its functor directly rather than through `std::invoke` |
@@ -182,7 +182,7 @@ experiment files were updated to match:
 - `make_vector<D, N>` is now `make_array<D, N>`.
 - `product(data, predicate)` used to be the multiplicative twin of
   `summation`. Upstream now uses that name for the cartesian product of
-  containers, so `tests/dual_array_test.cpp` folds with `dual::apply` instead.
+  containers; here it is the twin of `summation` again, see the fixes above.
 - The headers moved: `algorithms.hpp` -> `functional.hpp`,
   `print.hpp` -> `helpers/print.hpp`, `vector.hpp` -> `array.hpp`.
 - Includes are rooted at `dual/` rather than relative.
