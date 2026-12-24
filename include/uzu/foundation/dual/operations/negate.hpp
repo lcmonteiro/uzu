@@ -7,6 +7,8 @@
 #ifndef UZU_FOUNDATION_DUAL_OPERATIONS_NEGATE_HPP
 #define UZU_FOUNDATION_DUAL_OPERATIONS_NEGATE_HPP
 
+#include <functional>
+
 #include "uzu/foundation/dual/operations/base.hpp"
 
 namespace dual {
@@ -29,13 +31,22 @@ struct negate : unary_operation<negate> {
 /// @brief Overloads the unary minus operator for dual numbers.
 template <number_operand T>
 inline constexpr auto operator-(const T &n) {
-  return negate{}(n);
+  return std::invoke(negate{}, n);
 }
 
-/// @brief Unary `-` of each element of an array. See `elementwise`.
+/// @brief Functor for element-wise negation transformation on arrays.
+struct negate_transform : transform_unary_operation<negate_transform> {
+  /// @brief Applies negation to an array element.
+  template <class T>
+  constexpr auto transform(const T &n) const {
+    return -n;
+  }
+};
+
+/// @brief Overloads the unary minus operator for arrays of dual numbers.
 template <array_operand T>
-inline constexpr auto operator-(const T &c) {
-  return elementwise<negate>{}(c);
+inline constexpr auto operator-(const T &n) {
+  return std::invoke(negate_transform{}, n);
 }
 
 }  // namespace dual

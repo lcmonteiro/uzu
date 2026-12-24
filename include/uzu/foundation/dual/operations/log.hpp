@@ -8,6 +8,7 @@
 #define UZU_FOUNDATION_DUAL_OPERATIONS_LOG_HPP
 
 #include <cmath>
+#include <functional>
 #include <limits>
 
 #include "uzu/foundation/dual/operations/base.hpp"
@@ -38,13 +39,22 @@ struct log_operation : unary_operation<log_operation> {
 /// @brief `log` for dual numbers. Found by ADL: call it unqualified.
 template <number_operand T>
 inline auto log(const T &n) {
-  return log_operation{}(n);
+  return std::invoke(log_operation{}, n);
 }
 
-/// @brief `log` of each element of an array. See `elementwise`. Found by ADL: call it unqualified.
+/// @brief Functor for element-wise logarithm transformation on dual arrays.
+struct log_transform : transform_unary_operation<log_transform> {
+  /// @brief Applies the logarithm transformation to an array element.
+  template <class T>
+  auto transform(const T &n) const {
+    return log(n);
+  }
+};
+
+/// @brief `log` for arrays of dual numbers. Found by ADL: call it unqualified.
 template <array_operand T>
-inline auto log(const T &c) {
-  return elementwise<log_operation>{}(c);
+inline auto log(const T &n) {
+  return std::invoke(log_transform{}, n);
 }
 
 }  // namespace dual

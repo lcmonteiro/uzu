@@ -8,6 +8,8 @@
 #ifndef UZU_FOUNDATION_DUAL_OPERATIONS_MULTIPLIES_HPP
 #define UZU_FOUNDATION_DUAL_OPERATIONS_MULTIPLIES_HPP
 
+#include <functional>
+
 #include "uzu/foundation/dual/operations/base.hpp"
 
 namespace dual {
@@ -45,15 +47,42 @@ struct multiplies : binary_operation<multiplies> {
 template <class T1, class T2>
   requires number_operands<T1, T2>
 inline constexpr auto operator*(const T1 &n1, const T2 &n2) {
-  return multiplies{}(n1, n2);
+  return std::invoke(multiplies{}, n1, n2);
 }
 
-/// @brief `*` element by element: two arrays of the same length, or an array and one value
-/// applied to every element. See `elementwise`.
+/// @brief Functor for element-wise multiplication transformation on arrays.
+struct multiplies_transform : transform_binary_operation<multiplies_transform> {
+  /// @brief Applies multiplication to each corresponding pair of elements.
+  template <class T1, class T2>
+  constexpr auto transform(const T1 &n1, const T2 &n2) const {
+    return n1 * n2;
+  }
+};
+
+/// @brief Overloads the multiplication operator for element-wise array
+/// multiplication.
 template <class T1, class T2>
-  requires elementwise_operands<T1, T2>
+  requires array_operands<T1, T2>
 inline constexpr auto operator*(const T1 &c1, const T2 &c2) {
-  return elementwise<multiplies>{}(c1, c2);
+  return std::invoke(multiplies_transform{}, c1, c2);
+}
+
+/// @brief Functor for broadcasting multiplication operation between arrays and
+/// scalars.
+struct multiplies_broadcast : broadcast_operation<multiplies_broadcast> {
+  /// @brief Applies multiplication to each array element and scalar.
+  template <class T1, class T2>
+  constexpr auto transform(const T1 &n1, const T2 &n2) const {
+    return n1 * n2;
+  }
+};
+
+/// @brief Overloads the multiplication operator for broadcasting multiplication
+/// between arrays and scalars.
+template <class T1, class T2>
+  requires broadcast_operands<T1, T2>
+inline constexpr auto operator*(const T1 &c1, const T2 &c2) {
+  return std::invoke(multiplies_broadcast{}, c1, c2);
 }
 
 }  // namespace dual

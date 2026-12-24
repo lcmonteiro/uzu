@@ -8,6 +8,7 @@
 #define UZU_FOUNDATION_DUAL_OPERATIONS_SQRT_HPP
 
 #include <cmath>
+#include <functional>
 
 #include "uzu/foundation/dual/operations/base.hpp"
 
@@ -31,13 +32,23 @@ struct sqrt_operation : unary_operation<sqrt_operation> {
 /// @brief `sqrt` for dual numbers. Found by ADL: call it unqualified.
 template <number_operand T>
 inline auto sqrt(const T &n) {
-  return sqrt_operation{}(n);
+  return std::invoke(sqrt_operation{}, n);
 }
 
-/// @brief `sqrt` of each element of an array. See `elementwise`. Found by ADL: call it unqualified.
+/// @brief Functor for element-wise square root transformation on arrays.
+struct sqrt_transform : transform_unary_operation<sqrt_transform> {
+  /// @brief Applies square root to an array element.
+  template <class T>
+  auto transform(const T &n) const {
+    return sqrt(n);
+  }
+};
+
+/// @brief `sqrt` for arrays of dual numbers. Found by ADL: call it unqualified.
+/// element.
 template <array_operand T>
-inline auto sqrt(const T &c) {
-  return elementwise<sqrt_operation>{}(c);
+inline auto sqrt(const T &n) {
+  return std::invoke(sqrt_transform{}, n);
 }
 
 }  // namespace dual

@@ -7,6 +7,8 @@
 #ifndef UZU_FOUNDATION_DUAL_OPERATIONS_MINUS_HPP
 #define UZU_FOUNDATION_DUAL_OPERATIONS_MINUS_HPP
 
+#include <functional>
+
 #include "uzu/foundation/dual/operations/base.hpp"
 
 namespace dual {
@@ -43,15 +45,42 @@ struct minus : binary_operation<minus> {
 template <class T1, class T2>
   requires number_operands<T1, T2>
 inline constexpr auto operator-(const T1 &n1, const T2 &n2) {
-  return minus{}(n1, n2);
+  return std::invoke(minus{}, n1, n2);
 }
 
-/// @brief `-` element by element: two arrays of the same length, or an array and one value
-/// applied to every element. See `elementwise`.
+/// @brief Functor for element-wise subtraction transformation on arrays.
+struct minus_transform : transform_binary_operation<minus_transform> {
+  /// @brief Applies subtraction to each corresponding pair of elements.
+  template <class T1, class T2>
+  constexpr auto transform(const T1 &n1, const T2 &n2) const {
+    return n1 - n2;
+  }
+};
+
+/// @brief Overloads the subtraction operator for element-wise array
+/// subtraction.
 template <class T1, class T2>
-  requires elementwise_operands<T1, T2>
+  requires array_operands<T1, T2>
 inline constexpr auto operator-(const T1 &c1, const T2 &c2) {
-  return elementwise<minus>{}(c1, c2);
+  return std::invoke(minus_transform{}, c1, c2);
+}
+
+/// @brief Functor for broadcasting subtraction operation between arrays and
+/// scalars.
+struct minus_broadcast : broadcast_operation<minus_broadcast> {
+  /// @brief Applies subtraction to each array element and scalar.
+  template <class T1, class T2>
+  constexpr auto transform(const T1 &n1, const T2 &n2) const {
+    return n1 - n2;
+  }
+};
+
+/// @brief Overloads the subtraction operator for broadcasting subtraction
+/// between arrays and scalars.
+template <class T1, class T2>
+  requires broadcast_operands<T1, T2>
+inline constexpr auto operator-(const T1 &c1, const T2 &c2) {
+  return std::invoke(minus_broadcast{}, c1, c2);
 }
 
 }  // namespace dual

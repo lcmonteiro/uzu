@@ -8,6 +8,7 @@
 #define UZU_FOUNDATION_DUAL_OPERATIONS_POW_HPP
 
 #include <cmath>
+#include <functional>
 
 #include "uzu/foundation/dual/operations/base.hpp"
 
@@ -71,15 +72,40 @@ struct pow_operation : binary_operation<pow_operation> {
 template <class T1, class T2>
   requires number_operands<T1, T2>
 inline auto pow(const T1 &n1, const T2 &n2) {
-  return pow_operation{}(n1, n2);
+  return std::invoke(pow_operation{}, n1, n2);
 }
 
-/// @brief `pow` element by element: two arrays of the same length, or an array and one value
-/// applied to every element. See `elementwise`. Found by ADL: call it unqualified.
+/// @brief Functor for element-wise exponentiation transformation on arrays.
+struct pow_transform : transform_binary_operation<pow_transform> {
+  /// @brief Applies exponentiation to each corresponding pair of elements.
+  template <class T1, class T2>
+  auto transform(const T1 &n1, const T2 &n2) const {
+    return pow(n1, n2);
+  }
+};
+
+/// @brief `pow` for element-wise array exponentiation. Found by ADL: call it unqualified.
 template <class T1, class T2>
-  requires elementwise_operands<T1, T2>
+  requires array_operands<T1, T2>
+inline auto pow(const T1 &n1, const T2 &n2) {
+  return std::invoke(pow_transform{}, n1, n2);
+}
+
+/// @brief Functor for broadcasting exponentiation operation between arrays and
+/// scalars.
+struct pow_broadcast : broadcast_operation<pow_broadcast> {
+  /// @brief Applies exponentiation to each array element and scalar.
+  template <class T1, class T2>
+  auto transform(const T1 &n1, const T2 &n2) const {
+    return pow(n1, n2);
+  }
+};
+
+/// @brief `pow` broadcast between an array and a scalar. Found by ADL: call it unqualified.
+template <class T1, class T2>
+  requires broadcast_operands<T1, T2>
 inline auto pow(const T1 &c1, const T2 &c2) {
-  return elementwise<pow_operation>{}(c1, c2);
+  return std::invoke(pow_broadcast{}, c1, c2);
 }
 
 }  // namespace dual

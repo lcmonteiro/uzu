@@ -8,6 +8,7 @@
 #define UZU_FOUNDATION_DUAL_OPERATIONS_COS_HPP
 
 #include <cmath>
+#include <functional>
 
 #include "uzu/foundation/dual/operations/base.hpp"
 
@@ -30,13 +31,22 @@ struct cos_operation : unary_operation<cos_operation> {
 /// @brief `cos` for dual numbers. Found by ADL: call it unqualified.
 template <number_operand T>
 inline auto cos(const T &n) {
-  return cos_operation{}(n);
+  return std::invoke(cos_operation{}, n);
 }
 
-/// @brief `cos` of each element of an array. See `elementwise`. Found by ADL: call it unqualified.
+/// @brief Functor for element-wise cosine transformation on dual arrays.
+struct cos_transform : transform_unary_operation<cos_transform> {
+  /// @brief Applies the cosine transformation to an array element.
+  template <class T>
+  auto transform(const T &n) const {
+    return cos(n);
+  }
+};
+
+/// @brief `cos` for arrays of dual numbers. Found by ADL: call it unqualified.
 template <array_operand T>
-inline auto cos(const T &c) {
-  return elementwise<cos_operation>{}(c);
+inline auto cos(const T &n) {
+  return std::invoke(cos_transform{}, n);
 }
 
 }  // namespace dual

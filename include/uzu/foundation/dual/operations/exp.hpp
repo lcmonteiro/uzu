@@ -12,6 +12,7 @@
 #define UZU_FOUNDATION_DUAL_OPERATIONS_EXP_HPP
 
 #include <cmath>
+#include <functional>
 
 #include "uzu/foundation/dual/operations/base.hpp"
 
@@ -35,13 +36,22 @@ struct exp_operation : unary_operation<exp_operation> {
 /// @brief `exp` for dual numbers. Found by ADL: call it unqualified.
 template <number_operand T>
 inline auto exp(const T &n) {
-  return exp_operation{}(n);
+  return std::invoke(exp_operation{}, n);
 }
 
-/// @brief `exp` of each element of an array. See `elementwise`. Found by ADL: call it unqualified.
+/// @brief Functor for element-wise exponential transformation on dual arrays.
+struct exp_transform : transform_unary_operation<exp_transform> {
+  /// @brief Applies the exponential transformation to an array element.
+  template <class T>
+  auto transform(const T &n) const {
+    return exp(n);
+  }
+};
+
+/// @brief `exp` for arrays of dual numbers. Found by ADL: call it unqualified.
 template <array_operand T>
-inline auto exp(const T &c) {
-  return elementwise<exp_operation>{}(c);
+inline auto exp(const T &n) {
+  return std::invoke(exp_transform{}, n);
 }
 
 }  // namespace dual

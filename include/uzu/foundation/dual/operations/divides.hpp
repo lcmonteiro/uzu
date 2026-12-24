@@ -7,6 +7,8 @@
 #ifndef UZU_FOUNDATION_DUAL_OPERATIONS_DIVIDES_HPP
 #define UZU_FOUNDATION_DUAL_OPERATIONS_DIVIDES_HPP
 
+#include <functional>
+
 #include "uzu/foundation/dual/operations/base.hpp"
 
 namespace dual {
@@ -43,15 +45,41 @@ struct divides : binary_operation<divides> {
 template <class T1, class T2>
   requires number_operands<T1, T2>
 inline constexpr auto operator/(const T1 &n1, const T2 &n2) {
-  return divides{}(n1, n2);
+  return std::invoke(divides{}, n1, n2);
 }
 
-/// @brief `/` element by element: two arrays of the same length, or an array and one value
-/// applied to every element. See `elementwise`.
+/// @brief Functor for element-wise division transformation on arrays.
+struct divides_transform : transform_binary_operation<divides_transform> {
+  /// @brief Applies division to each corresponding pair of elements.
+  template <class T1, class T2>
+  constexpr auto transform(const T1 &n1, const T2 &n2) const {
+    return n1 / n2;
+  }
+};
+
+/// @brief Overloads the division operator for element-wise array division.
 template <class T1, class T2>
-  requires elementwise_operands<T1, T2>
+  requires array_operands<T1, T2>
 inline constexpr auto operator/(const T1 &c1, const T2 &c2) {
-  return elementwise<divides>{}(c1, c2);
+  return std::invoke(divides_transform{}, c1, c2);
+}
+
+/// @brief Functor for broadcasting division operation between arrays and
+/// scalars.
+struct divides_broadcast : broadcast_operation<divides_broadcast> {
+  /// @brief Applies division to each array element and scalar.
+  template <class T1, class T2>
+  constexpr auto transform(const T1 &n1, const T2 &n2) const {
+    return n1 / n2;
+  }
+};
+
+/// @brief Overloads the division operator for broadcasting division between
+/// arrays and scalars.
+template <class T1, class T2>
+  requires broadcast_operands<T1, T2>
+inline constexpr auto operator/(const T1 &c1, const T2 &c2) {
+  return std::invoke(divides_broadcast{}, c1, c2);
 }
 
 }  // namespace dual
